@@ -32,9 +32,11 @@ visit — no install required on their end.
   - 0-D → scalar
   - 1-D → one-column table indexed by the variable's coordinate
   - 2-D → full table
-  - 3-D and up → pick two dimensions for the table axes; the rest become
-    sliders so you can scrub through slices
-- A "download current view as CSV" button
+  - 3-D and up → defaults to a **flat** view (one row per cell, every
+    dimension as a column — e.g. `time, lat, lon, value`). Toggle to a
+    **2-D slice (matrix)** view to pick two dims for the axes and scrub
+    through the rest with sliders.
+- A "download current view as CSV" button (works for any view)
 
 ## Limits
 

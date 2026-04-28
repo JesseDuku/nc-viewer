@@ -90,36 +90,48 @@ def to_dataframe(da: xr.DataArray) -> pd.DataFrame:
 if var.ndim <= 2:
     df = to_dataframe(var)
 else:
-    st.info(
-        f"This is a {var.ndim}-D variable. Pick which two dimensions to show as the table; "
-        "fix the others to a single index."
+    view = st.radio(
+        "View",
+        ["Flat (one row per cell, every dimension as a column)", "2-D slice (matrix)"],
+        horizontal=False,
+        key="ndview",
     )
-    dims = list(var.dims)
-    row_dim = st.selectbox("Row dimension", dims, index=len(dims) - 2, key="rowdim")
-    col_dim = st.selectbox(
-        "Column dimension",
-        [d for d in dims if d != row_dim],
-        index=0,
-        key="coldim",
-    )
-    slicer = {}
-    for d in dims:
-        if d in (row_dim, col_dim):
-            continue
-        size = var.sizes[d]
-        if size == 1:
-            slicer[d] = 0
-        else:
-            coords = var[d].values if d in var.coords else np.arange(size)
-            i = st.select_slider(
-                d,
-                options=list(range(size)),
-                format_func=lambda j, cs=coords: str(cs[j]),
-                key=f"slice_{d}",
+    if view.startswith("Flat"):
+        df = var.to_dataframe()
+        cap = 100_000
+        if len(df) > cap:
+            st.warning(
+                f"Variable has {len(df):,} cells; showing the first {cap:,}. "
+                "Use the 2-D slice view to inspect specific slices, or download the CSV for the full data."
             )
-            slicer[d] = i
-    sliced = var.isel(**slicer).transpose(row_dim, col_dim)
-    df = to_dataframe(sliced)
+            df = df.head(cap)
+    else:
+        dims = list(var.dims)
+        row_dim = st.selectbox("Row dimension", dims, index=len(dims) - 2, key="rowdim")
+        col_dim = st.selectbox(
+            "Column dimension",
+            [d for d in dims if d != row_dim],
+            index=0,
+            key="coldim",
+        )
+        slicer = {}
+        for d in dims:
+            if d in (row_dim, col_dim):
+                continue
+            size = var.sizes[d]
+            if size == 1:
+                slicer[d] = 0
+            else:
+                coords = var[d].values if d in var.coords else np.arange(size)
+                i = st.select_slider(
+                    d,
+                    options=list(range(size)),
+                    format_func=lambda j, cs=coords: str(cs[j]),
+                    key=f"slice_{d}",
+                )
+                slicer[d] = i
+        sliced = var.isel(**slicer).transpose(row_dim, col_dim)
+        df = to_dataframe(sliced)
 
 st.dataframe(df, use_container_width=True)
 
